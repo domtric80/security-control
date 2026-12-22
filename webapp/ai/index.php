@@ -234,7 +234,7 @@ function ai_destination_label(string $type): string {
               </div>
             <?php endforeach; ?>
             <?php if (!$executiveSuggestions): ?>
-              <div class="alert alert-warning mb-0">La run Ã¨ stata salvata, ma non contiene un report executive strutturato. Rigenera il report con il prompt aggiornato.</div>
+              <div class="alert alert-warning mb-0">La run è stata salvata, ma non contiene un report executive strutturato. Rigenera il report con il prompt aggiornato.</div>
             <?php endif; ?>
           </div>
         </div>

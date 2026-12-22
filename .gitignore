@@ -26,6 +26,7 @@ webapp/public/uploads/
 *.tmp
 node_modules/
 vendor/
+runtime/
 webapp/database/*.bak
 
 # Environment/secrets

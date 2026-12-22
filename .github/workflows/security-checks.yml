@@ -18,13 +18,16 @@ jobs:
   php-lint:
     name: PHP syntax lint
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: "8.3"
           extensions: pdo_mysql, ldap, zip, mbstring, curl, dom, xml, fileinfo
@@ -34,13 +37,19 @@ jobs:
         run: |
           find webapp -type f -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n 1 php -l
 
+      - name: Test native OIDC identity and session guards
+        run: php tests/native_oidc_test.php
+
   docker-build:
     name: Docker build validation
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Validate Compose file
         run: docker compose config

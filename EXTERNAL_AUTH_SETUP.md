@@ -72,17 +72,55 @@ Configurazione client Keycloak:
 - Standard flow: enabled;
 - Scope minimo: `openid profile email`.
 
-Il primo login OIDC crea automaticamente l'utente locale usando:
-- `sub` come identificativo esterno;
-- `preferred_username` o `email` come username;
-- `given_name`, `family_name`, `email` per l'anagrafica;
-- ruolo default `REQ_OIDC_DEFAULT_ROLE`.
+Installare le dipendenze con `composer install --working-dir=webapp --no-dev`.
+La build Docker le installa anche in `/opt/requisiti-deps/vendor`; il deploy
+può montarle su `/var/www/html/vendor` quando la sorgente è bind-mounted.
+
+Il login nativo usa `jumbojett/openid-connect-php`, bloccato da composer.lock:
+validazione firma e claim del token, issuer, audience, scadenza, nonce,
+state monouso e PKCE S256. Configurare il client Keycloak confidential
+con PKCE S256 e il callback esatto. HTTPS viene sempre verificato.
+
+L'identità è `issuer|sub`: i profili esistenti conservano ID, nomi e ruoli.
+Non vengono collegati account tramite email o username. Una nuova identità
+crea un profilo distinto con nome tecnico stabile e ruolo configurato;
+un profilo disabilitato non viene ricreato. I privilegi vengono ricaricati
+dal database a ogni richiesta, incluse revoche e disabilitazioni.
+
+Non serve OAuth2 Proxy né un auto_prepend_file per Requisiti: il reverse
+proxy deve soltanto inoltrare HTTPS all'applicazione, mantenendo WAF e TLS.
+La pagina nativa di login offre l'accesso Keycloak; il logout applicativo
+chiude la sessione Requisiti (non tutte le sessioni SSO del realm).
+Salvare i segreti soltanto nell'impostazione riservata o nell'ambiente,
+mai nel repository. Non registrare query del callback nei log dei proxy
+né nel formato access log Apache. Conservare le sessioni PHP in un volume
+persistente riservato per non interrompere accessi nei deploy.
 
 Da **Gestione → Autenticazione** puoi usare **Test connessione OIDC**:
 - verifica la discovery `.well-known/openid-configuration`;
 - controlla che l'issuer restituito coincida;
 - controlla la presenza di authorization endpoint, token endpoint, userinfo endpoint e JWKS URI;
 - segnala se manca il Client ID.
+
+### Deploy e verifica
+
+- La configurazione amministrativa OIDC è la fonte corrente: issuer HTTPS,
+  client confidential, secret riservato, callback esatto e ruolo default.
+- Eseguire `docker build -f docker/php/Dockerfile -t requisiti-native .` e
+  `docker run --rm -v "$PWD:/src:ro" requisiti-native php /src/tests/native_oidc_test.php`.
+- `docker/compose.native.yml` è un override opzionale per il solo hop TLS:
+  creare `runtime/php-sessions` con proprietario UID/GID33 e permessi0700,
+  valorizzare `REQ_TLS_CERT` e `REQ_TLS_KEY`, poi usare insieme al compose
+  principale. Consentire la porta8445 solo al WAF; la porta8089 resta locale.
+- Prima del passaggio salvare DB, configurazioni, client Keycloak e sessioni.
+  Aggiungere inizialmente il callback nativo mantenendo quello precedente.
+  Verificare discovery, TLS, rifiuto callback non valido, accesso utente e AI.
+- Soltanto dopo il login verificato rimuovere gateway/bridge e il callback
+  precedente. Nessun cambiamento ai ruoli deve dipendere dal deploy.
+- Ritorno: ripristinare prima il client Keycloak salvato, poi impostazioni
+  OIDC, compose e bridge precedenti, ricreando solo il servizio Requisiti e
+  ripristinando le sessioni. Non sovrascrivere il DB applicativo completo:
+  ordini, allegati e aggiornamenti successivi devono restare conservati.
 
 ## Sicurezza
 

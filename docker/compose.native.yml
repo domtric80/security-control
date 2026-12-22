@@ -1,0 +1,24 @@
+# Optional private TLS hop. Run from the repository root with the main compose.
+# Create runtime/php-sessions owned by UID/GID33 and provide a valid TLS keypair.
+services:
+  app:
+    volumes:
+      - ./runtime/php-sessions:/var/lib/requisiti-sessions
+      - ./docker/sessions.ini:/usr/local/etc/php/conf.d/zz-sessions.ini:ro
+  native-https:
+    image: nginx@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+    volumes:
+      - ./docker/native-https.conf:/etc/nginx/nginx.conf:ro
+      - ${REQ_TLS_CERT:?Set the TLS certificate path}:/tls/upstream.pem:ro
+      - ${REQ_TLS_KEY:?Set the TLS private key path}:/tls/upstream.key:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
