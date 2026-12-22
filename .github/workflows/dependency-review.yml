@@ -25,3 +25,16 @@ jobs:
         with:
           fail-on-severity: moderate
           comment-summary-in-pr: never
+
+  dependency-review-ruleset:
+    # The ruleset and legacy branch protection use different case-sensitive names.
+    name: Dependency Review
+    needs: dependency-review
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require successful dependency review
+        env:
+          RESULT: ${{ needs.dependency-review.result }}
+        run: test "$RESULT" = success
