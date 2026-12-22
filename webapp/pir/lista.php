@@ -10,7 +10,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-3">
   <div>
     <h1 class="h4 mb-0">PIR - Post Implementation Review</h1>
-    <div class="text-muted">Elenco progetti da verificare dopo lâ€™implementazione.</div>
+    <div class="text-muted">Elenco progetti da verificare dopo l’implementazione.</div>
   </div>
   <a class="btn btn-outline-danger" href="<?= APP_BASE_URL ?>/pir/eccezioni.php">
     <i class="bi bi-calendar-x me-1"></i>Eccezioni sicurezza
@@ -38,7 +38,7 @@ require __DIR__ . '/../includes/header.php';
           <td><?= (int)$q['id'] ?></td>
           <td>
             <strong><?= h($q['nome_progetto']) ?></strong><br>
-            <span class="text-muted small"><?= h($q['codice_progetto']) ?> Â· <?= h($q['nome_servizio']) ?></span>
+            <span class="text-muted small"><?= h($q['codice_progetto']) ?> · <?= h($q['nome_servizio']) ?></span>
           </td>
           <td><?= h($q['business_line'] ?? '') ?></td>
           <td><?= h($q['task_jira'] ?? '') ?></td>

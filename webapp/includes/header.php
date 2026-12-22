@@ -80,7 +80,7 @@ $visibleAdminItems = array_values(array_filter($adminItems, fn($item) => has_per
       <ul class="navbar-nav">
         <?php if ($aiStatus): ?>
         <li class="nav-item d-flex align-items-center me-2">
-          <a class="nav-link py-1" href="<?= APP_BASE_URL ?>/admin/ai_providers.php" title="<?= h($aiStatus['message'] . ' Â· ' . $aiStatus['base_url']) ?>">
+          <a class="nav-link py-1" href="<?= APP_BASE_URL ?>/admin/ai_providers.php" title="<?= h($aiStatus['message'] . ' · ' . $aiStatus['base_url']) ?>">
             <span class="badge rounded-pill text-bg-<?= h($aiStatus['tone']) ?>">
               <i class="bi bi-circle-fill me-1"></i><?= h($aiStatus['label']) ?>
             </span>

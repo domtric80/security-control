@@ -561,7 +561,7 @@ function test_ldap_user_search(string $username): array {
     if (!ldap_filter_uses_username($filterTemplate)) {
         return [
             "ok" => false,
-            "message" => "Filtro utente LDAP troppo generico: deve contenere {username}. Ora Ã¨: $filterTemplate. Esempio consigliato per la tua configurazione: (uid={username}).",
+            "message" => "Filtro utente LDAP troppo generico: deve contenere {username}. Ora è: $filterTemplate. Esempio consigliato per la tua configurazione: (uid={username}).",
         ];
     }
     $filter = str_replace("{username}", ldap_escape_filter_value($username), $filterTemplate);
@@ -580,13 +580,13 @@ function test_ldap_user_search(string $username): array {
     $count = (int)($entries["count"] ?? 0);
     if ($count < 1) {
         @ldap_unbind($conn);
-        return ["ok" => false, "message" => "Nessun utente trovato. Base DN: $baseDn Â· Filtro effettivo: $filter"];
+        return ["ok" => false, "message" => "Nessun utente trovato. Base DN: $baseDn · Filtro effettivo: $filter"];
     }
     if ($count > 1) {
         @ldap_unbind($conn);
         return [
             "ok" => false,
-            "message" => "La ricerca LDAP non Ã¨ univoca: $count risultati. Restringi il filtro utente. Base DN: $baseDn Â· Filtro effettivo: $filter",
+            "message" => "La ricerca LDAP non è univoca: $count risultati. Restringi il filtro utente. Base DN: $baseDn · Filtro effettivo: $filter",
         ];
     }
     $entry = $entries[0];
@@ -600,7 +600,7 @@ function test_ldap_user_search(string $username): array {
         "Cognome [" . $attrLastName . "]: " . (ldap_first_attr($entry, $attrLastName) ?: "N/D"),
     ];
     @ldap_unbind($conn);
-    return ["ok" => true, "message" => "Utente LDAP trovato. " . implode(" Â· ", $details)];
+    return ["ok" => true, "message" => "Utente LDAP trovato. " . implode(" · ", $details)];
 }
 
 function oidc_redirect_uri(): string {
@@ -952,7 +952,7 @@ function save_ruolo(array $data): array {
         return ["ok" => false, "message" => "Nome e codice ruolo sono obbligatori."];
     }
     if (!preg_match('/^[a-z0-9_]+$/', $codice)) {
-        return ["ok" => false, "message" => "Il codice ruolo puÃ² contenere solo lettere minuscole, numeri e underscore."];
+        return ["ok" => false, "message" => "Il codice ruolo può contenere solo lettere minuscole, numeri e underscore."];
     }
 
     $db = get_db();
@@ -977,7 +977,7 @@ function save_ruolo(array $data): array {
     } catch (Throwable $e) {
         $db->rollBack();
         if ($e instanceof PDOException && (int)($e->errorInfo[1] ?? 0) === 1062) {
-            return ["ok" => false, "message" => "Codice ruolo giÃ  presente."];
+            return ["ok" => false, "message" => "Codice ruolo già presente."];
         }
         return ["ok" => false, "message" => $e->getMessage()];
     }
@@ -1049,7 +1049,7 @@ function save_utente(array $data): array {
         return ["ok" => false, "message" => "Username, nome e cognome sono obbligatori."];
     }
     if ($id <= 0 && $password === "") {
-        return ["ok" => false, "message" => "La password Ã¨ obbligatoria per un nuovo utente."];
+        return ["ok" => false, "message" => "La password è obbligatoria per un nuovo utente."];
     }
     if ($password !== "" && !hash_equals($password, $passwordConfirm)) {
         return ["ok" => false, "message" => "La password e la conferma password non coincidono."];
@@ -1105,7 +1105,7 @@ function save_utente(array $data): array {
         return ["ok" => true, "message" => "Utente creato."];
     } catch (PDOException $e) {
         if (($e->errorInfo[1] ?? 0) === 1062) {
-            return ["ok" => false, "message" => "Username giÃ  presente."];
+            return ["ok" => false, "message" => "Username già presente."];
         }
         throw $e;
     }
@@ -1141,7 +1141,7 @@ function save_utente_rbac(array $data): array {
         return ["ok" => false, "message" => "Username, nome e cognome sono obbligatori."];
     }
     if ($id <= 0 && $password === "") {
-        return ["ok" => false, "message" => "La password Ã¨ obbligatoria per un nuovo utente."];
+        return ["ok" => false, "message" => "La password è obbligatoria per un nuovo utente."];
     }
     if ($password !== "" && !hash_equals($password, $passwordConfirm)) {
         return ["ok" => false, "message" => "La password e la conferma password non coincidono."];
@@ -1202,7 +1202,7 @@ function save_utente_rbac(array $data): array {
             $db->rollBack();
         }
         if (($e->errorInfo[1] ?? 0) === 1062) {
-            return ["ok" => false, "message" => "Username giÃ  presente."];
+            return ["ok" => false, "message" => "Username già presente."];
         }
         throw $e;
     } catch (Throwable $e) {
@@ -1243,7 +1243,7 @@ function save_current_user_profile(int $userId, array $data): array {
         return ["ok" => false, "message" => "L'email e la conferma email non coincidono."];
     }
     if ($externalUser && ($currentPassword !== "" || $password !== "" || $passwordConfirm !== "")) {
-        return ["ok" => false, "message" => "La password Ã¨ gestita dal provider esterno e non puÃ² essere modificata da questa applicazione."];
+        return ["ok" => false, "message" => "La password è gestita dal provider esterno e non può essere modificata da questa applicazione."];
     }
     if ($password !== "") {
         if ($currentPassword === "" || !password_verify($currentPassword, (string)$user["password_hash"])) {
@@ -1270,7 +1270,7 @@ function save_current_user_profile(int $userId, array $data): array {
         return ["ok" => true, "message" => "Profilo aggiornato."];
     } catch (PDOException $e) {
         if (($e->errorInfo[1] ?? 0) === 1062) {
-            return ["ok" => false, "message" => "Username giÃ  presente."];
+            return ["ok" => false, "message" => "Username già presente."];
         }
         throw $e;
     }
@@ -2936,7 +2936,7 @@ function ai_runtime_status(int $ttlSeconds = 60): array {
         $models = ai_provider_models($provider);
         $ok = count($models) > 0;
         $message = $ok
-            ? 'IA attiva: ' . (string)($provider['nome'] ?? 'Provider') . ' Â· ' . count($models) . ' modelli'
+            ? 'IA attiva: ' . (string)($provider['nome'] ?? 'Provider') . ' · ' . count($models) . ' modelli'
             : 'IA configurata ma nessun modello disponibile';
     } catch (Throwable $e) {
         $message = 'Errore verifica IA';
@@ -5444,7 +5444,7 @@ function save_pir_requirement_review(int $questionario_id, string $tipo, int $re
             }
             $referente_nome = trim($participant["nome"] . (($participant["ruolo"] ?? "") !== "" ? " - " . $participant["ruolo"] : ""));
         } else {
-            return ["ok" => false, "message" => "Indica chi Ã¨ il referente del cambio stato del requisito."];
+            return ["ok" => false, "message" => "Indica chi è il referente del cambio stato del requisito."];
         }
     }
     $db = get_db();
