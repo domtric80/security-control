@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . "/db.php";
+require_once __DIR__ . "/native_oidc.php";
+refresh_authenticated_profile();
 
 // â”€â”€ Output helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -677,66 +679,11 @@ function test_oidc_connection(): array {
 }
 
 function oidc_start_login(): never {
-    $config = oidc_discovery();
-    if (!$config || empty($config["authorization_endpoint"])) {
-        flash("error", "OIDC non configurato o discovery Keycloak non raggiungibile.");
-        redirect(APP_BASE_URL . "/login.php");
-    }
-    $state = bin2hex(random_bytes(24));
-    $nonce = bin2hex(random_bytes(24));
-    $_SESSION["oidc_state"] = $state;
-    $_SESSION["oidc_nonce"] = $nonce;
-    $query = http_build_query([
-        "response_type" => "code",
-        "client_id" => auth_setting("oidc_client_id"),
-        "redirect_uri" => oidc_redirect_uri(),
-        "scope" => auth_setting("oidc_scope", "openid profile email"),
-        "state" => $state,
-        "nonce" => $nonce,
-    ]);
-    redirect((string)$config["authorization_endpoint"] . "?" . $query);
+    native_oidc_start();
 }
 
 function oidc_handle_callback(string $code, string $state): array {
-    if (!auth_setting_bool("oidc_enabled") || $code === "" || $state === "" || !hash_equals((string)($_SESSION["oidc_state"] ?? ""), $state)) {
-        return ["ok" => false, "message" => "Risposta OIDC non valida."];
-    }
-    unset($_SESSION["oidc_state"]);
-    $config = oidc_discovery();
-    if (!$config || empty($config["token_endpoint"]) || empty($config["userinfo_endpoint"])) {
-        return ["ok" => false, "message" => "OIDC discovery non disponibile."];
-    }
-    $token = oidc_http_json((string)$config["token_endpoint"], [
-        "grant_type" => "authorization_code",
-        "code" => $code,
-        "redirect_uri" => oidc_redirect_uri(),
-        "client_id" => auth_setting("oidc_client_id"),
-        "client_secret" => auth_setting("oidc_client_secret"),
-    ]);
-    $accessToken = (string)($token["access_token"] ?? "");
-    if ($accessToken === "") {
-        return ["ok" => false, "message" => "Token OIDC non ricevuto."];
-    }
-    $userinfo = oidc_http_json((string)$config["userinfo_endpoint"], [], [
-        "Authorization: Bearer " . $accessToken,
-    ]);
-    $subject = (string)($userinfo["sub"] ?? "");
-    if ($subject === "") {
-        return ["ok" => false, "message" => "Profilo OIDC senza subject."];
-    }
-    $profile = [
-        "username" => (string)($userinfo["preferred_username"] ?? $userinfo["email"] ?? $subject),
-        "email" => (string)($userinfo["email"] ?? ""),
-        "nome" => (string)($userinfo["given_name"] ?? ""),
-        "cognome" => (string)($userinfo["family_name"] ?? ""),
-    ];
-    $user = upsert_external_user("oidc", rtrim(auth_setting("oidc_issuer"), "/") . "|" . $subject, $profile, auth_setting("oidc_default_role", "utente"));
-    secure_login_session();
-    $_SESSION["user_id"] = (int)$user["id"];
-    $_SESSION["is_admin"] = (int)($user["is_admin"] ?? 0) === 1;
-    touch_user_login((int)$user["id"]);
-    unset($_SESSION["oidc_nonce"]);
-    return ["ok" => true, "message" => "Accesso OIDC effettuato."];
+    return native_oidc_callback($code, $state);
 }
 
 function is_logged_in(): bool {

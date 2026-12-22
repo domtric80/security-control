@@ -40,4 +40,11 @@ RUN { \
 RUN echo "ServerName localhost" > /etc/apache2/conf-available/server-name.conf \
     && a2enconf server-name
 
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY webapp/composer.json webapp/composer.lock /opt/requisiti-deps/
+RUN cd /opt/requisiti-deps && composer install --no-dev --prefer-dist --no-interaction --no-progress
+
 WORKDIR /var/www/html
+# Bind-mounted development trees need: composer install --working-dir=webapp
+COPY docker/apache-native.conf /etc/apache2/sites-enabled/000-default.conf
+
